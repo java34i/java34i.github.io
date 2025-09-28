@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Render README.md</title>
+    <style>
+        :root{--bg:#f6f8fa;--card:#fff;--text:#24292e}
+        body{font-family:system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;background:var(--bg);color:var(--text);margin:0;padding:24px}
+        .card{max-width:900px;margin:0 auto;background:var(--card);border:1px solid #e1e4e8;border-radius:6px;padding:28px;box-shadow:0 1px 0 rgba(27,31,35,.04)}
+        .meta{font-size:14px;color:#57606a;margin-bottom:12px;display:flex;gap:12px;align-items:center}
+        .btn{background:#0366d6;color:#fff;padding:6px 10px;border-radius:6px;border:none;cursor:pointer}
+        .error{color:#b31d28}
+        /* light github-like markdown styles (basic) */
+        .markdown-body{line-height:1.6;font-size:16px}
+        .markdown-body h1{font-size:1.6em;margin-top:0.8em}
+        .markdown-body pre{background:#f6f8fa;padding:12px;border-radius:6px;overflow:auto}
+        .markdown-body code{background:#f6f8fa;padding:0.2em 0.4em;border-radius:6px}
+        a{color:#0366d6}
+    </style>
+</head>
+<body>
+    <div class="card">
+        <div class="meta">
+            <div>Rendering Markdown from:</div>
+            <div id="url" style="font-family:monospace;color:#222">https://raw.githubusercontent.com/java34i/java34i/refs/heads/main/README.md</div>
+            <button id="reload" class="btn" title="Reload">Reload</button>
+        </div>
+
+        <div id="status" aria-live="polite">Loading...</div>
+        <hr />
+        <article id="content" class="markdown-body"></article>
+    </div>
+
+    <!-- Marked for markdown -> HTML, DOMPurify for sanitization -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@2.4.0/dist/purify.min.js"></script>
+    <script>
+        const DISPLAY_URL = 'https://raw.githubusercontent.com/java34i/java34i/refs/heads/main/README.md';
+        const ALT_URL = 'https://raw.githubusercontent.com/java34i/java34i/main/README.md';
+        const statusEl = document.getElementById('status');
+        const contentEl = document.getElementById('content');
+        document.getElementById('url').textContent = DISPLAY_URL;
+
+        async function loadMarkdown() {
+            statusEl.textContent = 'Fetching...';
+            contentEl.innerHTML = '';
+            try {
+                let res = await fetch(DISPLAY_URL);
+                if (!res.ok) {
+                    // try a corrected raw URL if the refs/heads form fails
+                    res = await fetch(ALT_URL);
+                }
+                if (!res.ok) throw new Error('Network response was not ok (' + res.status + ')');
+                const md = await res.text();
+                const html = marked.parse(md || '');
+                // sanitize to avoid XSS
+                contentEl.innerHTML = DOMPurify.sanitize(html, {ALLOWED_ATTR: ['href','src','alt','title','class']});
+                statusEl.textContent = '';
+            } catch (err) {
+                statusEl.innerHTML = '<span class="error">Error loading file:</span> ' + (err.message || err);
+            }
+        }
+
+        document.getElementById('reload').addEventListener('click', loadMarkdown);
+        // load on start
+        loadMarkdown();
+    </script>
+</body>
+</html>
